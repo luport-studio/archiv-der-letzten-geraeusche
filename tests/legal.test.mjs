@@ -1,4 +1,4 @@
-// Rechtslinks: Impressum zentral auf luport.de, Datenschutz des Studios unter studio.luport.de/privacy/. `npm test`.
+// Rechtslinks: Impressum zentral auf luport.de, Datenschutz zentral unter luport.de/privacy.html (Nutzer, 21.12.2026). `npm test`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,9 +8,9 @@ import { fileURLToPath } from 'node:url';
 const html = readFileSync(join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), 'index.html'), 'utf8');
 const hrefs = [...html.matchAll(/\shref="([^"]*)"/g)].map((m) => m[1]);
 
-test('Datenschutz-Links zeigen auf die Studio-Datenschutzerklärung', () => {
-  assert.ok(!hrefs.includes('https://luport.de/datenschutz.html'), 'alter Datenschutz-Link');
-  assert.ok(hrefs.filter((h) => h.startsWith('https://studio.luport.de/privacy/')).length >= 4, 'DE/EN im Hinweis und im Footer');
+test('Datenschutz-Links zeigen auf die zentrale Erklärung luport.de/privacy.html', () => {
+  assert.ok(!hrefs.some((h) => /datenschutz|studio\.luport\.de\/privacy|privacy\//.test(h)), 'alter Datenschutz-Link');
+  assert.ok(hrefs.filter((h) => h.startsWith('https://luport.de/privacy.html')).length >= 4, 'DE/EN im Hinweis und im Footer');
 });
 
 test('Impressum bleibt zentral auf luport.de', () => {
