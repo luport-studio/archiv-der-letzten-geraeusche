@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const html = readFileSync(join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), 'index.html'), 'utf8');
 const hrefs = [...html.matchAll(/\shref="([^"]*)"/g)].map((m) => m[1]);
@@ -17,12 +18,20 @@ test('Impressum bleibt zentral auf luport.de', () => {
   assert.ok(hrefs.includes('https://luport.de/impressum.html'));
 });
 
-test('Akzentfarben aus dem Branding: Bernstein #f8c070 (Lampenlicht Shelved Cases), Pergament #ece6d6 (Schrift), Signalrot #d01018 (Trailer)', () => {
-  const css = readFileSync(join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), 'css/style.css'), 'utf8');
-  assert.match(css, /--neon:#f8c070;/);
-  assert.match(css, /--neon-2:#ece6d6;/);
-  assert.match(css, /--signal:#d01018;/);
-  assert.doesNotMatch(css, /rgba\(255,158,61,|rgba\(224,38,45,|rgba\(255,210,77,/, 'alte Farbwerte übrig');
+test('Akzentfarbe Rot aus dem Trailer-Bild (Nutzer, 21.12.2026): Signal #cf161b gemessen, Text #ea3d42, hell #f7b5b7', () => {
+  const css = readFileSync(join(ROOT, 'css/style.css'), 'utf8');
+  assert.match(css, /--neon:#ea3d42;/);
+  assert.match(css, /--neon-2:#f7b5b7;/);
+  assert.match(css, /--signal:#cf161b;/);
+  assert.doesNotMatch(css, /f8c070|248,192,112|ece6d6|236,230,214/i, 'kein Bernstein/Pergament mehr');
+});
+
+test('Textfarben in Akzent erreichen mindestens 4.5:1 auf allen Hintergründen', () => {
+  const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  for (const fg of ['#ea3d42', '#f7b5b7']) for (const bg of ['#07080b', '#0c0e13', '#020306'])
+    assert.ok(ratio(fg, bg) >= 4.5, `${fg} auf ${bg}: ${ratio(fg, bg).toFixed(2)}`);
+  assert.ok(ratio('#150204', '#ea3d42') >= 4.5, 'Schrift auf aktivem Sprachknopf');
 });
 
 test('YouTube-Buttons (a.ytlink) mit Inline-SVG-Icon, aria-hidden, ohne externen Request', () => {
